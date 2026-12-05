@@ -1,15 +1,14 @@
 # 邀请码接力池 · GitHub Pages 静态版
 
 ## 目录内容
-- `index.html`：访客前端，读取 `codes.json` 展示码列表，领取/回填状态只存本机浏览器。
-- `admin.html`：后台演示页，前端口令仅用于演示，不构成真实鉴权。
-- `codes.json`：示例码数据，可直接在仓库中维护。
+- `index.html`：访客前端与后台演示合并在同一个自包含页面；示例码已内联，领取/回填状态只存本机浏览器。
+- `admin.html`：与 `index.html` 同源，通过 `#/admin` 进入后台演示视图。
 - `backend/app.js`：可选后端参考（Node.js + SQLite），纯静态 Pages 不需要运行它。
 
 ## 与原站一致的部署方式
 原站 `Zou-git0324/xiaodou-codes` 是纯静态 HTML/JS，由 GitHub Pages 直接托管公开文件，没有运行后端程序。本目录按同样方式组织：
 
-1. 把本目录文件推送到 GitHub 仓库根目录（`index.html`、`admin.html`、`codes.json` 在根层）。
+1. 把本目录文件推送到 GitHub 仓库根目录（`index.html`、`admin.html` 在根层）。
 2. 仓库 Settings → Pages → Source 选择 `Deploy from a branch`，分支 `main`，目录 `/ (root)`，保存。
 3. 等待 Pages 构建完成后，访问：
    `https://<你的用户名>.github.io/<仓库名>/`

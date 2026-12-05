@@ -3,15 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>邀请码接力池 · 静态版</title>
+<title>邀请码接力池 · 静态演示版</title>
 <style>
   :root { --blue:#2563ff; --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
   * { box-sizing:border-box; margin:0; }
   body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--text); }
+  nav { position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--line); z-index:10; }
+  nav .wrap { display:flex; gap:8px; padding:10px 18px; max-width:920px; margin:0 auto; }
+  nav a { font-size:14px; color:var(--muted); text-decoration:none; padding:8px 14px; border-radius:10px; }
+  nav a.active { background:#eef2ff; color:var(--blue); }
   .wrap { max-width:680px; margin:0 auto; padding:28px 18px 48px; }
   .tag { display:inline-block; background:#eef2ff; color:var(--blue); border-radius:999px; padding:6px 12px; font-size:13px; }
   h1 { font-size:30px; line-height:1.3; margin:18px 0 12px; }
   h1 .hl { color:var(--blue); }
+  h3 { font-size:17px; margin-bottom:6px; }
   p.desc { color:var(--muted); line-height:1.8; margin-bottom:22px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; margin:16px 0; }
   .stats { display:flex; gap:12px; flex-wrap:wrap; }
@@ -33,13 +38,26 @@
   .code-list .status { color:var(--muted); font-size:13px; }
   .footnote { margin-top:24px; color:var(--muted); font-size:12px; }
   .warn { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; border-radius:12px; padding:12px; font-size:13px; line-height:1.7; margin-top:12px; }
+  .muted { color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:10px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .hidden { display:none; }
+  .admin-wrap { max-width:920px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <span class="tag">邀请码接力 · 静态托管版</span>
+<nav>
+  <div class="wrap">
+    <a id="navFront" href="#/">访客页</a>
+    <a id="navAdmin" href="#/admin">后台演示</a>
+  </div>
+</nav>
+
+<!-- ===== 视图：访客前端 ===== -->
+<div id="view-front" class="wrap">
+  <span class="tag">邀请码接力 · 静态演示版</span>
   <h1>领一个码，<br /><span class="hl">再传给下一个人。</span></h1>
-  <p class="desc">页面读取仓库内的 codes.json 展示码列表。纯静态托管下，领取和回填状态只保存在当前浏览器，无法跨用户共享库存；多人共享码池需要后端或云函数配合数据库。</p>
+  <p class="desc">页面数据已内联在本文件中。纯静态托管下，领取和回填状态只保存在当前浏览器，无法跨用户共享库存；多人共享码池需要后端或云函数配合数据库。</p>
 
   <div class="card">
     <div class="stats" id="stats">
@@ -70,7 +88,7 @@
       <button class="primary" id="returnBtn">回填到本机列表</button>
     </div>
     <div class="result" id="returnResult"></div>
-    <div class="warn">静态站点没有服务端存储；这里的回填只写入当前浏览器的 localStorage，其他访客看不到。要做公开共享池，请参考仓库里的后端方案。</div>
+    <div class="warn">静态站点没有服务端存储；这里的回填只写入当前浏览器的 localStorage，其他访客看不到。要做公开共享池，需要后端、云函数或数据库。</div>
   </div>
 
   <div class="card">
@@ -81,37 +99,79 @@
   <div class="card" id="rulesCard" style="display:none">
     <h3>规则说明</h3>
     <p class="tips">
-      1. 示例数据来自 codes.json，可在仓库中直接维护。<br/>
+      1. 示例数据已内联在本文件中，可在源码里直接维护。<br/>
       2. 领取状态保存在本机浏览器，刷新后仍在，但不同浏览器/设备不互通。<br/>
       3. 静态托管不支持服务端并发扣库存；真实多人码池需要后端、云函数或数据库。<br/>
       4. 上线前需确认目标产品是否允许公开邀请码接力传播。
     </p>
   </div>
 
-  <p class="footnote"><a href="admin.html">进入后台演示页</a></p>
+  <p class="footnote"><a href="#/admin">进入后台演示页</a></p>
+</div>
+
+<!-- ===== 视图：后台演示 ===== -->
+<div id="view-admin" class="wrap admin-wrap hidden">
+  <div id="loginCard" class="card">
+    <h1>后台演示登录</h1>
+    <p class="muted">纯静态页面没有服务端鉴权，这里只是前端演示口令；正式上线应换成账号密码、权限分级和审计日志。</p>
+    <label>演示口令（默认 admin123，仅前端校验）</label>
+    <input id="pwd" type="password" />
+    <div class="row" style="margin-top:16px">
+      <button id="loginBtn">进入后台演示</button>
+    </div>
+  </div>
+
+  <div id="adminCard" class="hidden">
+    <div class="card">
+      <div class="row">
+        <h1>本机码池演示</h1>
+        <span class="muted" id="summary"></span>
+      </div>
+      <div class="warn">数据只保存在当前浏览器 localStorage。真正的后台管理、库存扣减和多人共享池需要后端服务与数据库。</div>
+    </div>
+    <div class="card">
+      <h3>批量添加本机演示码</h3>
+      <label>每行一个码</label>
+      <textarea id="codes" rows="5" placeholder="CODE-A1&#10;CODE-B2"></textarea>
+      <label>备注（可选）</label>
+      <input id="note" placeholder="例如：活动批次、有效期" />
+      <div class="row" style="margin-top:16px">
+        <button id="addBtn">添加到本机列表</button>
+      </div>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>邀请码</th><th>来源</th><th>备注</th><th>操作</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const LS = { claimed: 'relay-claimed-v1', backfill: 'relay-backfill-v1' };
 
+// 内联示例数据（原 codes.json）
+const SEED_CODES = [
+  { code: 'DEMO-001', author: '示例', platform: '本地示例', postUrl: '', postedAt: '', status: 'pending', note: '示例码，上线前可删除' },
+  { code: 'DEMO-002', author: '示例', platform: '本地示例', postUrl: '', postedAt: '', status: 'pending', note: '示例码，上线前可删除' }
+];
+
 function lsGet(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
   catch (e) { return fallback; }
 }
-function lsSet(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
-}
-
-let seedCodes = [];
+function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
 
 function mergedCodes() {
   const backfill = lsGet(LS.backfill, []);
   const claimed = new Set(lsGet(LS.claimed, []));
-  return seedCodes.map((c) => ({ ...c, localClaimed: claimed.has(c.code) }))
+  return SEED_CODES.map((c) => ({ ...c, localClaimed: claimed.has(c.code) }))
     .concat(backfill.map((c) => ({ ...c, localClaimed: claimed.has(c.code), local: true })));
 }
 
+/* ---------- 访客页 ---------- */
 function renderStats(list) {
   $('pending').textContent = list.filter((c) => c.status === 'pending' && !c.localClaimed).length;
   $('claimed').textContent = new Set(list.map((c) => c.code).filter((code) => list.find((x) => x.code === code)?.localClaimed)).size;
@@ -131,21 +191,10 @@ function renderList(list) {
   }
 }
 
-function refresh() {
+function refreshFront() {
   const list = mergedCodes();
   renderStats(list);
   renderList(list);
-}
-
-async function loadSeed() {
-  try {
-    const r = await fetch('codes.json', { cache: 'no-store' });
-    const d = await r.json();
-    seedCodes = Array.isArray(d.codes) ? d.codes : [];
-  } catch (e) {
-    seedCodes = [];
-  }
-  refresh();
 }
 
 $('claimBtn').onclick = () => {
@@ -160,7 +209,7 @@ $('claimBtn').onclick = () => {
   box.textContent = `领取成功（本机记录）：${next.code}`;
   box.classList.add('show');
   btn.disabled = false;
-  refresh();
+  refreshFront();
 };
 
 $('returnBtn').onclick = () => {
@@ -177,14 +226,78 @@ $('returnBtn').onclick = () => {
   box.classList.add('show');
   $('returnCode').value = ''; $('returnNote').value = '';
   btn.disabled = false;
-  refresh();
+  refreshFront();
 };
 
 $('rulesBtn').onclick = () => {
   $('rulesCard').style.display = $('rulesCard').style.display === 'none' ? 'block' : 'none';
 };
 
-loadSeed();
+/* ---------- 后台演示 ---------- */
+let adminLoggedIn = false;
+
+function allRows() {
+  const backfill = lsGet(LS.backfill, []);
+  return SEED_CODES.map((c) => ({ ...c, source: '内联示例' }))
+    .concat(backfill.map((c) => ({ ...c, source: '本机回填' })));
+}
+
+function renderAdmin() {
+  const rows = allRows();
+  const backfill = lsGet(LS.backfill, []);
+  $('summary').textContent = `本机列表 ${rows.length} 条 · 本机回填 ${backfill.length} 条`;
+  const tb = $('tbody'); tb.innerHTML = '';
+  rows.forEach((c, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.code}</td><td>${c.source}</td><td>${c.note || '-'}</td><td><button class="ghost" data-idx="${idx}">移除</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('button[data-idx]').forEach((b) => b.onclick = () => removeRow(Number(b.dataset.idx)));
+}
+
+function removeRow(idx) {
+  const rows = allRows();
+  const target = rows[idx];
+  if (!target) return;
+  if (target.source === '本机回填') {
+    const backfill = lsGet(LS.backfill, []).filter((c) => c.code !== target.code);
+    lsSet(LS.backfill, backfill);
+  }
+  renderAdmin();
+}
+
+$('loginBtn').onclick = () => {
+  if ($('pwd').value !== 'admin123') { alert('口令不正确'); return; }
+  adminLoggedIn = true;
+  $('loginCard').classList.add('hidden'); $('adminCard').classList.remove('hidden');
+  renderAdmin();
+};
+
+$('addBtn').onclick = () => {
+  const codes = $('codes').value.split('\n').map((x) => x.trim()).filter(Boolean);
+  const note = $('note').value.trim();
+  const backfill = lsGet(LS.backfill, []);
+  for (const code of codes) {
+    if (!backfill.some((c) => c.code === code)) backfill.push({ code, note, status: 'pending', platform: '本机回填' });
+  }
+  lsSet(LS.backfill, backfill);
+  $('codes').value = ''; $('note').value = '';
+  renderAdmin();
+};
+
+/* ---------- 路由 ---------- */
+function route() {
+  const hash = location.hash || '#/';
+  const isAdmin = hash === '#/admin';
+  $('view-front').classList.toggle('hidden', isAdmin);
+  $('view-admin').classList.toggle('hidden', !isAdmin);
+  $('navFront').classList.toggle('active', !isAdmin);
+  $('navAdmin').classList.toggle('active', isAdmin);
+  if (!isAdmin) refreshFront();
+  else if (adminLoggedIn) renderAdmin();
+}
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>
