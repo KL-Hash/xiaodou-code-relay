@@ -1,0 +1,24 @@
+{
+  "lastUpdated": "2026-12-05",
+  "note": "静态示例数据。纯静态托管下，领码/回填状态只保存在当前浏览器；多人共享码池需要后端或云函数 + 数据库。",
+  "codes": [
+    {
+      "code": "DEMO-001",
+      "author": "示例",
+      "platform": "本地示例",
+      "postUrl": "",
+      "postedAt": "",
+      "status": "pending",
+      "note": "示例码，上线前可删除"
+    },
+    {
+      "code": "DEMO-002",
+      "author": "示例",
+      "platform": "本地示例",
+      "postUrl": "",
+      "postedAt": "",
+      "status": "pending",
+      "note": "示例码，上线前可删除"
+    }
+  ]
+}
