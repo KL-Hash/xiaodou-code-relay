@@ -1,0 +1,14 @@
+{
+  "name": "invite-code-relay-site",
+  "version": "1.1.0",
+  "private": true,
+  "description": "邀请码接力池：API 后端 + 访客前端 + 后台管理；本地使用内置 SQLite，生产可迁移 PostgreSQL",
+  "main": "server/app.js",
+  "scripts": {
+    "start": "node server/app.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

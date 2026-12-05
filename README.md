@@ -1,31 +1,60 @@
-# 邀请码接力池 · GitHub Pages 静态版
+# 邀请码接力池
 
-## 目录内容
-- `index.html`：访客前端与后台演示合并在同一个自包含页面；示例码已内联，领取/回填状态只存本机浏览器。
-- `admin.html`：与 `index.html` 同源，通过 `#/admin` 进入后台演示视图。
-- `backend/app.js`：可选后端参考（Node.js + SQLite），纯静态 Pages 不需要运行它。
+多人共享的邀请码接力站点示例：前端读取后端码池，服务端统一处理领取、回填、后台管理、幂等防重复和审计记录。
 
-## 与原站一致的部署方式
-原站 `Zou-git0324/xiaodou-codes` 是纯静态 HTML/JS，由 GitHub Pages 直接托管公开文件，没有运行后端程序。本目录按同样方式组织：
+## 目录
 
-1. 把本目录文件推送到 GitHub 仓库根目录（`index.html`、`admin.html` 在根层）。
-2. 仓库 Settings → Pages → Source 选择 `Deploy from a branch`，分支 `main`，目录 `/ (root)`，保存。
-3. 等待 Pages 构建完成后，访问：
-   `https://<你的用户名>.github.io/<仓库名>/`
-
-## 静态托管的能力边界
-- 领取、回填状态只保存在当前浏览器 localStorage，不同访客、不同设备之间不共享。
-- 静态站点没有服务端库存扣减，无法做真正的多人并发领码防重复。
-- 要实现公开共享码池：前端静态页面放 Pages，领码/回填/库存交给云函数或 Render/Railway 等后端，数据库单独托管。
-
-## 本地预览
-```bash
-cd static-pages
-python3 -m http.server 8093
+```text
+code-relay-site/
+├── server/
+│   ├── app.js                 # HTTP 服务、API 路由、限流、CORS、静态页面
+│   └── db.js                  # SQLite 表结构、领取/回填/会话/审计数据操作
+├── production-public/
+│   ├── index.html             # API 模式访客页
+│   └── admin.html             # API 模式后台管理页
+├── static-pages/              # 已上线 GitHub Pages 的纯静态 localStorage 演示版
+├── public/                    # 早期前端草稿，保留参考
+├── data/                      # 本地 SQLite 数据库文件（不提交）
+├── DEPLOYMENT.md              # 后端、数据库、Pages 部署步骤
+└── .env.example               # 环境变量示例
 ```
-浏览器打开 `http://127.0.0.1:8093/`，后台演示页为 `/admin.html`。
 
-## 上线前检查
-- 确认目标 AI 产品是否允许公开邀请码接力传播，避免违反其平台规则。
-- 正式后台需要账号密码、权限分级、操作审计；静态前端口令不能作为安全边界。
-- 生产数据库建议使用 PostgreSQL/MySQL，并做定时备份。
+## 本地运行
+
+```bash
+cd code-relay-site
+PORT=8090 ADMIN_PASSWORD=change-me node server/app.js
+```
+
+- 访客页：http://127.0.0.1:8090/
+- 后台页：http://127.0.0.1:8090/admin.html
+- 健康检查：http://127.0.0.1:8090/api/health
+
+## API
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/health` | 服务健康检查 |
+| GET | `/api/overview` | 码池概览统计 |
+| GET | `/api/codes` | 待领码列表 |
+| POST | `/api/claim` | 领取一个待领码；请求键保证幂等，条件更新防止并发重码 |
+| POST | `/api/return` | 回填新码到待领池；校验格式与重复项 |
+| POST | `/api/admin/login` | 后台口令登录，返回会话 token |
+| GET | `/api/admin/codes` | 后台全量码池列表 |
+| POST | `/api/admin/codes/add` | 批量添加邀请码 |
+| POST | `/api/admin/codes/:id/remove` | 下架/失效指定码 |
+
+## 已实现的并发与防重复设计
+
+- `pending → claimed` 的领取使用条件更新：只有仍处于待领状态的码才能被占用。
+- 每次领取携带唯一 `requestKey`；重复点击、网络重试会返回上次结果，不会重复发卡。
+- 回填码校验格式和唯一性，重复码不会再次入池。
+- 后台会话有过期时间；关键操作写入审计日志。
+
+## 生产部署要点
+
+当前后端在本地使用 Node 内置 `node:sqlite`，零 npm 依赖，便于联调。正式对外服务前，建议按 `DEPLOYMENT.md` 迁移到 PostgreSQL，并部署到 Render、Railway、Fly.io 等外部 Node 托管平台；前端静态页面可继续放在 GitHub Pages。
+
+重要边界：本沙箱不能为自定义 Node 应用生成公网入站域名。后端共享池必须部署到外部托管平台后，手机和其他外部网络才能访问。
+
+上线前还需确认目标 AI 产品的平台规则是否允许公开邀请码接力传播。
