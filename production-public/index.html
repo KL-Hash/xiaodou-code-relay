@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>邀请码接力池</title>
+<style>
+  :root { --blue:#2563ff; --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:680px; margin:0 auto; padding:28px 18px 48px; }
+  .tag { display:inline-block; background:#eef2ff; color:var(--blue); border-radius:999px; padding:6px 12px; font-size:13px; }
+  h1 { font-size:30px; line-height:1.3; margin:18px 0 12px; }
+  h1 .hl { color:var(--blue); }
+  p.desc { color:var(--muted); line-height:1.8; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; margin:16px 0; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; }
+  .stat { flex:1; min-width:120px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  button { border:0; border-radius:14px; padding:14px 20px; font-size:16px; cursor:pointer; }
+  .primary { background:var(--blue); color:#fff; }
+  .ghost { background:#f3f4f6; color:var(--text); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  input, textarea { width:100%; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:15px; background:#fff; }
+  label { font-size:13px; color:var(--muted); display:block; margin:12px 0 6px; }
+  .result { margin-top:14px; padding:14px; border-radius:12px; background:#f0f7ff; color:#1455b8; display:none; }
+  .result.show { display:block; }
+  .result.error { background:#fef2f2; color:#b91c1c; }
+  .tips { color:var(--muted); font-size:13px; line-height:1.8; }
+  .code-list { list-style:none; padding:0; margin:12px 0 0; }
+  .code-list li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .code-list .status { color:var(--muted); font-size:13px; }
+  .footnote { margin-top:24px; color:var(--muted); font-size:12px; }
+  .warn { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; border-radius:12px; padding:12px; font-size:13px; line-height:1.7; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">邀请码接力 · 共享池</span>
+  <h1>领一个码，<br /><span class="hl">再传给下一个人。</span></h1>
+  <p class="desc">页面从后端接口读取码池；领取、回填和状态都由服务端统一保存，避免不同设备之间记录不一致。</p>
+
+  <div class="card">
+    <div class="stats" id="stats">
+      <div class="stat"><b id="pending">-</b><span>待领取</span></div>
+      <div class="stat"><b id="claimed">-</b><span>已领取</span></div>
+      <div class="stat"><b id="returned">-</b><span>已回填</span></div>
+      <div class="stat"><b id="disabled">-</b><span>已失效</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>你的标识（用于区分领取记录，可填昵称；不会公开展示明文）</label>
+    <input id="userKey" placeholder="例如：小明" />
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="claimBtn">开始领码 ↓</button>
+      <button class="ghost" id="rulesBtn">看看规则</button>
+    </div>
+    <div class="result" id="claimResult"></div>
+  </div>
+
+  <div class="card">
+    <h3>回填你的新码</h3>
+    <label>新邀请码</label>
+    <input id="returnCode" placeholder="4-32 位字母、数字、下划线或短横线" />
+    <label>备注（可选）</label>
+    <textarea id="returnNote" rows="2" placeholder="例如：适用范围、有效期说明"></textarea>
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="returnBtn">回填到码池</button>
+    </div>
+    <div class="result" id="returnResult"></div>
+    <div class="warn">正式上线前需确认目标 AI 产品是否允许公开邀请码接力传播；后台口令、权限和审计日志必须由后端保护。</div>
+  </div>
+
+  <div class="card">
+    <h3>待领码列表</h3>
+    <ul class="code-list" id="codeList"><li>加载中…</li></ul>
+  </div>
+
+  <div class="card" id="rulesCard" style="display:none">
+    <h3>规则说明</h3>
+    <p class="tips">
+      1. 每次领取携带唯一请求键，重复点击或网络重试不会重复发卡。<br/>
+      2. 回填码会校验格式和重复项；重复码不会再次入池。<br/>
+      3. 码池为空时可稍后再来，也可以先回填一个可用码。<br/>
+      4. 本站为示例实现；生产环境还需要 HTTPS、数据库备份、限流和监控。
+    </p>
+  </div>
+
+  <p class="footnote"><a href="admin.html">进入后台管理</a></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// 前后端分离部署时，把这里改成后端绝对地址，例如：https://relay-api.onrender.com
+const API_BASE = '';
+
+async function api(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const r = await fetch(API_BASE + path, { ...options, headers });
+  let data = null;
+  try { data = await r.json(); } catch (e) { data = null; }
+  if (!r.ok) throw new Error((data && data.error) || `请求失败：${r.status}`);
+  return data;
+}
+
+function showResult(box, message, isError) {
+  box.textContent = message;
+  box.classList.toggle('error', Boolean(isError));
+  box.classList.add('show');
+}
+
+async function refresh() {
+  const [summary, codes] = await Promise.all([
+    api('/api/overview'),
+    api('/api/codes'),
+  ]);
+  $('pending').textContent = summary.pending;
+  $('claimed').textContent = summary.claimed;
+  $('returned').textContent = summary.returned;
+  $('disabled').textContent = summary.disabled;
+
+  const ul = $('codeList');
+  if (!codes.codes.length) {
+    ul.innerHTML = '<li>暂无待领码，可先回填一个。</li>';
+    return;
+  }
+  ul.innerHTML = '';
+  for (const c of codes.codes) {
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${c.code}${c.note ? ' · ' + c.note : ''}</span><span class="status">待领取</span>`;
+    ul.appendChild(li);
+  }
+}
+
+$('claimBtn').onclick = async () => {
+  const btn = $('claimBtn');
+  btn.disabled = true;
+  const box = $('claimResult');
+  try {
+    const userKey = $('userKey').value.trim() || 'anonymous';
+    const requestKey = crypto.randomUUID();
+    const d = await api('/api/claim', { method: 'POST', body: JSON.stringify({ userKey, requestKey }) });
+    showResult(box, d.repeated ? `重复领取，上次的码：${d.code}` : `领取成功：${d.code}`, false);
+    await refresh();
+  } catch (e) {
+    showResult(box, e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('returnBtn').onclick = async () => {
+  const btn = $('returnBtn');
+  btn.disabled = true;
+  const box = $('returnResult');
+  try {
+    const userKey = $('userKey').value.trim() || 'anonymous';
+    const code = $('returnCode').value.trim();
+    const note = $('returnNote').value.trim();
+    const d = await api('/api/return', { method: 'POST', body: JSON.stringify({ userKey, code, note }) });
+    showResult(box, d.message, false);
+    $('returnCode').value = '';
+    $('returnNote').value = '';
+    await refresh();
+  } catch (e) {
+    showResult(box, e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('rulesBtn').onclick = () => {
+  $('rulesCard').style.display = $('rulesCard').style.display === 'none' ? 'block' : 'none';
+};
+
+refresh().catch((e) => showResult($('claimResult'), e.message, true));
+</script>
+</body>
+</html>
