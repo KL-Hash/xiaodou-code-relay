@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>邀请码接力池 · 静态版</title>
+<style>
+  :root { --blue:#2563ff; --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:680px; margin:0 auto; padding:28px 18px 48px; }
+  .tag { display:inline-block; background:#eef2ff; color:var(--blue); border-radius:999px; padding:6px 12px; font-size:13px; }
+  h1 { font-size:30px; line-height:1.3; margin:18px 0 12px; }
+  h1 .hl { color:var(--blue); }
+  p.desc { color:var(--muted); line-height:1.8; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; margin:16px 0; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; }
+  .stat { flex:1; min-width:120px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  button { border:0; border-radius:14px; padding:14px 20px; font-size:16px; cursor:pointer; }
+  .primary { background:var(--blue); color:#fff; }
+  .ghost { background:#f3f4f6; color:var(--text); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  input, textarea { width:100%; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:15px; background:#fff; }
+  label { font-size:13px; color:var(--muted); display:block; margin:12px 0 6px; }
+  .result { margin-top:14px; padding:14px; border-radius:12px; background:#f0f7ff; color:#1455b8; display:none; }
+  .result.show { display:block; }
+  .tips { color:var(--muted); font-size:13px; line-height:1.8; }
+  .code-list { list-style:none; padding:0; margin:12px 0 0; }
+  .code-list li { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .code-list .status { color:var(--muted); font-size:13px; }
+  .footnote { margin-top:24px; color:var(--muted); font-size:12px; }
+  .warn { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; border-radius:12px; padding:12px; font-size:13px; line-height:1.7; margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">邀请码接力 · 静态托管版</span>
+  <h1>领一个码，<br /><span class="hl">再传给下一个人。</span></h1>
+  <p class="desc">页面读取仓库内的 codes.json 展示码列表。纯静态托管下，领取和回填状态只保存在当前浏览器，无法跨用户共享库存；多人共享码池需要后端或云函数配合数据库。</p>
+
+  <div class="card">
+    <div class="stats" id="stats">
+      <div class="stat"><b id="pending">-</b><span>待领取</span></div>
+      <div class="stat"><b id="claimed">-</b><span>本机已领</span></div>
+      <div class="stat"><b id="returned">-</b><span>本机回填</span></div>
+      <div class="stat"><b id="total">-</b><span>码总数</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>你的标识（仅用于本机记录，可填昵称）</label>
+    <input id="userKey" placeholder="例如：小明" />
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="claimBtn">领取一个码 ↓</button>
+      <button class="ghost" id="rulesBtn">看看规则</button>
+    </div>
+    <div class="result" id="claimResult"></div>
+  </div>
+
+  <div class="card">
+    <h3>回填你的新码（本机演示）</h3>
+    <label>新邀请码</label>
+    <input id="returnCode" placeholder="4-32 位字母、数字、下划线或短横线" />
+    <label>备注（可选）</label>
+    <textarea id="returnNote" rows="2" placeholder="例如：适用范围、有效期说明"></textarea>
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="returnBtn">回填到本机列表</button>
+    </div>
+    <div class="result" id="returnResult"></div>
+    <div class="warn">静态站点没有服务端存储；这里的回填只写入当前浏览器的 localStorage，其他访客看不到。要做公开共享池，请参考仓库里的后端方案。</div>
+  </div>
+
+  <div class="card">
+    <h3>码列表</h3>
+    <ul class="code-list" id="codeList"><li>加载中…</li></ul>
+  </div>
+
+  <div class="card" id="rulesCard" style="display:none">
+    <h3>规则说明</h3>
+    <p class="tips">
+      1. 示例数据来自 codes.json，可在仓库中直接维护。<br/>
+      2. 领取状态保存在本机浏览器，刷新后仍在，但不同浏览器/设备不互通。<br/>
+      3. 静态托管不支持服务端并发扣库存；真实多人码池需要后端、云函数或数据库。<br/>
+      4. 上线前需确认目标产品是否允许公开邀请码接力传播。
+    </p>
+  </div>
+
+  <p class="footnote"><a href="admin.html">进入后台演示页</a></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const LS = { claimed: 'relay-claimed-v1', backfill: 'relay-backfill-v1' };
+
+function lsGet(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); }
+  catch (e) { return fallback; }
+}
+function lsSet(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+
+let seedCodes = [];
+
+function mergedCodes() {
+  const backfill = lsGet(LS.backfill, []);
+  const claimed = new Set(lsGet(LS.claimed, []));
+  return seedCodes.map((c) => ({ ...c, localClaimed: claimed.has(c.code) }))
+    .concat(backfill.map((c) => ({ ...c, localClaimed: claimed.has(c.code), local: true })));
+}
+
+function renderStats(list) {
+  $('pending').textContent = list.filter((c) => c.status === 'pending' && !c.localClaimed).length;
+  $('claimed').textContent = new Set(list.map((c) => c.code).filter((code) => list.find((x) => x.code === code)?.localClaimed)).size;
+  $('returned').textContent = list.filter((c) => c.local).length;
+  $('total').textContent = list.length;
+}
+
+function renderList(list) {
+  const ul = $('codeList');
+  if (!list.length) { ul.innerHTML = '<li>暂无码</li>'; return; }
+  ul.innerHTML = '';
+  for (const c of list) {
+    const li = document.createElement('li');
+    const status = c.localClaimed ? '本机已领取' : (c.status || '待领取');
+    li.innerHTML = `<span>${c.code}${c.note ? ' · ' + c.note : ''}</span><span class="status">${status}</span>`;
+    ul.appendChild(li);
+  }
+}
+
+function refresh() {
+  const list = mergedCodes();
+  renderStats(list);
+  renderList(list);
+}
+
+async function loadSeed() {
+  try {
+    const r = await fetch('codes.json', { cache: 'no-store' });
+    const d = await r.json();
+    seedCodes = Array.isArray(d.codes) ? d.codes : [];
+  } catch (e) {
+    seedCodes = [];
+  }
+  refresh();
+}
+
+$('claimBtn').onclick = () => {
+  const btn = $('claimBtn'); btn.disabled = true;
+  const list = mergedCodes();
+  const next = list.find((c) => c.status === 'pending' && !c.localClaimed);
+  const box = $('claimResult');
+  if (!next) { box.textContent = '本机列表里暂时没有可领的码，可先回填一个。'; box.classList.add('show'); btn.disabled = false; return; }
+  const claimed = lsGet(LS.claimed, []);
+  if (!claimed.includes(next.code)) claimed.push(next.code);
+  lsSet(LS.claimed, claimed);
+  box.textContent = `领取成功（本机记录）：${next.code}`;
+  box.classList.add('show');
+  btn.disabled = false;
+  refresh();
+};
+
+$('returnBtn').onclick = () => {
+  const btn = $('returnBtn'); btn.disabled = true;
+  const code = $('returnCode').value.trim();
+  const note = $('returnNote').value.trim();
+  const box = $('returnResult');
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(code)) { box.textContent = '邀请码格式不正确（4-32 位字母、数字、下划线或短横线）'; box.classList.add('show'); btn.disabled = false; return; }
+  const backfill = lsGet(LS.backfill, []);
+  if (backfill.some((c) => c.code === code)) { box.textContent = '本机列表已有这个码，请勿重复回填。'; box.classList.add('show'); btn.disabled = false; return; }
+  backfill.push({ code, note, status: 'pending', platform: '本机回填', postedAt: '' });
+  lsSet(LS.backfill, backfill);
+  box.textContent = '已加入本机列表（静态站点不会同步给其他访客）。';
+  box.classList.add('show');
+  $('returnCode').value = ''; $('returnNote').value = '';
+  btn.disabled = false;
+  refresh();
+};
+
+$('rulesBtn').onclick = () => {
+  $('rulesCard').style.display = $('rulesCard').style.display === 'none' ? 'block' : 'none';
+};
+
+loadSeed();
+</script>
+</body>
+</html>
